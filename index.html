@@ -1,0 +1,1101 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matemática en el Upside Down · Edición Beatriz</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuentes estilo retro ochentero + legibilidad -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --st-red: #E50914;
+      --st-red-glow: rgba(229, 9, 20, 0.75);
+      --st-cyan: #00E5FF;
+      --st-amber: #F59E0B;
+      --st-bg: #05050b;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(229, 9, 20, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 100%, rgba(0, 229, 255, 0.08), transparent 45%),
+        var(--st-bg);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Título estilo Stranger Things */
+    .st-title {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #140203;
+      -webkit-text-stroke: 1.5px #E50914;
+      text-shadow:
+        0 0 8px rgba(229, 9, 20, 0.9),
+        0 0 22px rgba(229, 9, 20, 0.65),
+        0 0 40px rgba(229, 9, 20, 0.35);
+      letter-spacing: 0.06em;
+    }
+
+    .st-line {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #E50914 20%, #ff4d57 50%, #E50914 80%, transparent);
+      box-shadow: 0 0 12px var(--st-red-glow);
+    }
+
+    .retro-mono {
+      font-family: 'VT323', ui-monospace, monospace;
+      letter-spacing: 0.05em;
+    }
+
+    .math-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Efecto sutil de scanlines CRT */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Canvas de esporas flotantes del Upside Down */
+    #spores-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Tarjetas con brillo neón */
+    .st-card {
+      background: rgba(12, 12, 22, 0.86);
+      border: 1px solid rgba(229, 9, 20, 0.28);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(10px);
+    }
+
+    .st-card-trivia {
+      background: linear-gradient(145deg, rgba(35, 10, 12, 0.94), rgba(20, 14, 5, 0.94));
+      border: 1.5px solid rgba(245, 158, 11, 0.75);
+      box-shadow:
+        0 0 28px rgba(245, 158, 11, 0.22),
+        0 0 60px rgba(229, 9, 20, 0.18);
+    }
+
+    .neon-btn-red {
+      background: linear-gradient(135deg, #c90812, #E50914);
+      box-shadow: 0 0 16px rgba(229, 9, 20, 0.45);
+    }
+    .neon-btn-red:hover {
+      box-shadow: 0 0 24px rgba(229, 9, 20, 0.75);
+    }
+
+    .character-locked {
+      filter: grayscale(100%) brightness(0.28) contrast(1.1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 14px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 26px rgba(229, 9, 20, 0.65); }
+    }
+    .trivia-pulse {
+      animation: pulseBorder 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-red-600 selection:text-white">
+
+  <!-- Esporas flotantes del Upside Down -->
+  <canvas id="spores-canvas"></canvas>
+  <div class="scanlines"></div>
+
+  <!-- Contenedor principal -->
+  <div class="app-layer mx-auto flex min-h-screen max-w-6xl flex-col px-4 py-5 sm:px-6 lg:px-8">
+
+    <!-- Encabezado estilo Stranger Things -->
+    <header class="st-card mb-6 rounded-3xl p-4 sm:p-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div class="st-line mb-1.5 w-full max-w-md"></div>
+          <h1 class="st-title text-xl font-black uppercase leading-tight sm:text-2xl md:text-3xl">
+            Matemática en el Upside Down
+          </h1>
+          <div class="st-line mt-1.5 w-full max-w-md"></div>
+          <p class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-300 sm:text-sm">
+            <span class="font-bold text-red-400">¡Bienvenida, Beatriz!</span>
+            <span class="text-slate-500">·</span>
+            <span>Edición Especial · Chile 1.º y 2.º Medio</span>
+          </p>
+        </div>
+
+        <!-- Navegación -->
+        <nav class="flex flex-wrap items-center gap-2">
+          <button id="tab-practica" type="button"
+            class="neon-btn-red rounded-xl px-4 py-2.5 text-sm font-bold text-white transition">
+            ⚡ Practicar
+          </button>
+          <button id="tab-coleccion" type="button"
+            class="flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-slate-900/90 px-4 py-2.5 text-sm font-bold text-cyan-200 transition hover:border-cyan-400 hover:bg-slate-800">
+            🏆 Mi Colección
+            <span id="badge-coleccion" class="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-extrabold text-amber-300">0/24</span>
+          </button>
+          <button id="btn-export-top" type="button"
+            class="rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-2.5 text-xs font-bold text-emerald-300 transition hover:border-emerald-400 hover:bg-emerald-900/50">
+            ⬇ Exportar (.json)
+          </button>
+          <button id="btn-import-top" type="button"
+            class="rounded-xl border border-amber-500/40 bg-amber-950/40 px-3 py-2.5 text-xs font-bold text-amber-300 transition hover:border-amber-400 hover:bg-amber-900/50">
+            ⬆ Importar (.json)
+          </button>
+          <button id="btn-reset-confirm" type="button"
+            class="rounded-xl border border-red-500/35 bg-red-950/40 px-3 py-2.5 text-xs font-semibold text-red-300 transition hover:bg-red-900/50">
+            Reiniciar progreso
+          </button>
+          <!-- Input de archivo oculto para importar JSON -->
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </nav>
+      </div>
+    </header>
+
+    <!-- Banner de eventos adaptativos -->
+    <div id="status-banner" class="mb-5 hidden animate-pop rounded-2xl border p-4 text-sm shadow-xl">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span id="status-icon" class="text-xl leading-none"></span>
+          <div>
+            <p id="status-title" class="font-extrabold"></p>
+            <p id="status-message" class="mt-0.5 opacity-90"></p>
+          </div>
+        </div>
+        <button id="btn-close-banner" type="button" class="rounded-lg p-1 opacity-70 transition hover:opacity-100" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+
+    <!-- Panel de estadísticas -->
+    <section class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="st-card rounded-2xl p-3.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nivel actual</p>
+        <p id="stat-nivel" class="mt-1 text-lg font-extrabold text-red-400">1.º Medio</p>
+      </div>
+      <div class="st-card rounded-2xl p-3.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Aciertos / Total</p>
+        <p id="stat-aciertos" class="mt-1 text-lg font-extrabold text-cyan-300">0 / 0</p>
+      </div>
+      <div class="st-card rounded-2xl p-3.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Racha</p>
+        <p id="stat-racha" class="mt-1 text-lg font-extrabold text-amber-400">0 🔥</p>
+      </div>
+      <div class="st-card rounded-2xl p-3.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Precisión</p>
+        <p id="stat-precision" class="mt-1 text-lg font-extrabold text-emerald-400">0%</p>
+      </div>
+    </section>
+
+    <!-- Barra de progreso hacia la próxima figura coleccionable -->
+    <section class="st-card mb-6 rounded-2xl p-4">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <span class="font-semibold text-slate-200">
+          Próxima figura para <span class="font-bold text-red-400">Beatriz</span>
+          <span class="ml-1 text-xs text-slate-400">(1 figura cada 10 aciertos)</span>
+        </span>
+        <div class="flex items-center gap-3">
+          <span id="trivia-countdown" class="retro-mono rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-sm text-amber-300">
+            TRIVIA EN: --
+          </span>
+          <span id="progress-label" class="font-extrabold text-cyan-300">0 / 10</span>
+        </div>
+      </div>
+      <div class="h-3.5 w-full overflow-hidden rounded-full border border-slate-800 bg-slate-950 p-0.5">
+        <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-red-600 via-amber-500 to-cyan-400 transition-all duration-500" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 1: PRÁCTICA (Matemática + Trivia sorpresa de Stranger Things) -->
+    <main id="view-practica" class="flex-1">
+      <div id="question-card" class="st-card rounded-3xl p-5 sm:p-8">
+        <!-- Cabecera de pregunta -->
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="q-nivel-badge" class="rounded-full border border-red-500/40 bg-red-500/15 px-3 py-1 text-xs font-bold text-red-300">1.º Medio</span>
+            <span id="q-tema-badge" class="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-300">Tema</span>
+            <span id="q-refuerzo-badge" class="hidden rounded-full border border-amber-500/40 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300">Refuerzo activo</span>
+          </div>
+
+          <!-- Botón de Ayuda (?) -->
+          <button id="btn-ayuda" type="button"
+            class="flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:border-cyan-400 hover:bg-cyan-500/20 sm:text-sm">
+            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-400 text-xs font-black text-slate-950">?</span>
+            No lo recuerdo / Ver materia
+          </button>
+        </div>
+
+        <!-- Etiqueta especial para Trivia de Hawkins -->
+        <div id="trivia-header" class="mb-4 hidden items-center justify-center rounded-2xl border border-amber-400/60 bg-gradient-to-r from-red-950 via-amber-950/80 to-red-950 px-4 py-2.5 text-center trivia-pulse">
+          <p class="retro-mono text-xl font-bold tracking-widest text-amber-300 sm:text-2xl">
+            ⚠ ALERTA: TRIVIA DE HAWKINS · BONUS ⚠
+          </p>
+        </div>
+
+        <!-- Enunciado -->
+        <h2 id="q-enunciado" class="mb-6 text-lg font-bold leading-snug text-white sm:text-2xl">
+          Preparando portal...
+        </h2>
+
+        <!-- Opciones -->
+        <div id="q-opciones" class="grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+
+        <!-- Retroalimentación -->
+        <div id="q-feedback" class="mt-6 hidden rounded-2xl border p-4 text-sm leading-relaxed">
+          <p id="q-feedback-title" class="text-base font-extrabold"></p>
+          <p id="q-feedback-body" class="mt-1 text-slate-200"></p>
+          <div class="mt-4 flex justify-end">
+            <button id="btn-siguiente" type="button"
+              class="neon-btn-red rounded-xl px-5 py-2.5 text-sm font-bold text-white transition">
+              Siguiente desafío →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tracker de temas -->
+      <div class="st-card mt-6 rounded-2xl p-4">
+        <h3 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+          Estado de temáticas de <span id="tracker-nivel-label">1.º Medio</span>
+        </h3>
+        <div id="temas-tracker" class="flex flex-wrap gap-2"></div>
+      </div>
+    </main>
+
+    <!-- VISTA 2: MI COLECCIÓN (24 Figuras con filtros por saga) -->
+    <section id="view-coleccion" class="hidden flex-1">
+      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">Vitrina de Beatriz</h2>
+          <p class="text-sm text-slate-400">24 figuras coleccionables · Desbloquea 1 cada 10 aciertos.</p>
+        </div>
+
+        <div class="flex flex-col gap-2 sm:items-end">
+          <!-- Respaldo rápido dentro de Mi Colección -->
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-col" type="button"
+              class="rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:border-emerald-400 hover:bg-emerald-900/50">
+              ⬇ Exportar progreso (.json)
+            </button>
+            <button id="btn-import-col" type="button"
+              class="rounded-xl border border-amber-500/40 bg-amber-950/40 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:border-amber-400 hover:bg-amber-900/50">
+              ⬆ Importar progreso (.json)
+            </button>
+          </div>
+
+          <!-- Filtros por saga -->
+          <div class="flex flex-wrap gap-2" id="saga-filters">
+            <button type="button" data-saga="Todas" class="saga-btn rounded-xl bg-red-600 px-3 py-1.5 text-xs font-bold text-white transition">Todas (24)</button>
+            <button type="button" data-saga="Stranger Things" class="saga-btn rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-slate-800">Stranger Things (14)</button>
+            <button type="button" data-saga="Marvel" class="saga-btn rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition hover:bg-slate-800">Marvel (6)</button>
+            <button type="button" data-saga="Los Juegos del Hambre" class="saga-btn rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-slate-800">Juegos del Hambre (4)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="coleccion-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+    </section>
+
+    <footer class="mt-8 text-center text-xs text-slate-500">
+      Hecho especialmente para Beatriz · Progreso guardado automáticamente en tu navegador.
+    </footer>
+  </div>
+
+  <!-- Toast de retroalimentación visual (Exportar / Importar JSON) -->
+  <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-[60] flex max-w-sm flex-col gap-2"></div>
+
+  <!-- MODAL 1: AYUDA / VER MATERIA (?) -->
+  <div id="modal-ayuda" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="st-card animate-pop w-full max-w-lg rounded-3xl border border-cyan-500/40 p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-cyan-300">Cápsula de estudio para Beatriz</p>
+          <h3 id="ayuda-tema" class="mt-1 text-xl font-extrabold text-white">Tema</h3>
+        </div>
+        <button id="btn-close-ayuda" type="button" class="rounded-lg bg-slate-800 px-2.5 py-1 text-sm text-slate-300 hover:bg-slate-700">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-sm">
+        <div class="rounded-2xl border border-cyan-500/25 bg-cyan-950/20 p-4">
+          <p class="mb-1 text-xs font-bold uppercase tracking-wider text-cyan-300">Explicación clara</p>
+          <p id="ayuda-explicacion" class="leading-relaxed text-slate-100"></p>
+        </div>
+        <div class="rounded-2xl border border-red-500/35 bg-red-950/30 p-4">
+          <p class="mb-1 text-xs font-bold uppercase tracking-wider text-red-300">Fórmula / Regla</p>
+          <p id="ayuda-formula" class="math-pill text-base font-bold text-red-100"></p>
+        </div>
+        <div class="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 p-4">
+          <p class="mb-1 text-xs font-bold uppercase tracking-wider text-emerald-300">Ejemplo resuelto</p>
+          <p id="ayuda-ejemplo" class="leading-relaxed text-emerald-50"></p>
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center justify-between gap-3">
+        <span class="text-xs text-slate-400">¡Tú puedes, Beatriz!</span>
+        <button id="btn-entendido-ayuda" type="button" class="rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-cyan-300">
+          ¡Entendido, volver!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: DESBLOQUEO DE FIGURA -->
+  <div id="modal-personaje" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="animate-pop w-full max-w-md rounded-3xl border-2 border-amber-400/70 bg-gradient-to-b from-[#1a0a0c] via-[#0d0c16] to-slate-950 p-6 text-center shadow-2xl shadow-red-600/25">
+      <p class="retro-mono text-xl font-bold uppercase tracking-widest text-amber-300">★ ¡10 ACIERTOS DE BEATRIZ! ★</p>
+      <h3 class="mt-1 text-2xl font-extrabold text-white">¡Nueva Figura Desbloqueada!</h3>
+
+      <div id="unlock-avatar" class="mx-auto my-5 flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-amber-400/70 text-5xl shadow-xl"></div>
+
+      <p id="unlock-name" class="text-xl font-extrabold text-white"></p>
+      <p id="unlock-franchise" class="mt-1 text-sm font-bold text-amber-300"></p>
+      <p id="unlock-quote" class="mt-3 text-sm italic text-slate-300"></p>
+
+      <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <button id="btn-ver-coleccion-modal" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-bold text-slate-100 hover:bg-slate-700">
+          Ver Mi Colección
+        </button>
+        <button id="btn-seguir-jugando" type="button" class="neon-btn-red rounded-xl px-5 py-2.5 text-sm font-extrabold text-white">
+          ¡Seguir jugando!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CONFIRMAR REINICIO -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="st-card animate-pop w-full max-w-sm rounded-3xl border border-red-500/40 p-6 shadow-2xl">
+      <h3 class="text-lg font-extrabold text-white">¿Reiniciar progreso, Beatriz?</h3>
+      <p class="mt-2 text-sm text-slate-300">Se borrarán tus aciertos, nivel actual, racha y las 24 figuras guardadas en este navegador.</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btn-cancel-reset" type="button" class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">Cancelar</button>
+        <button id="btn-do-reset" type="button" class="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500">Sí, reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESPORAS DEL UPSIDE DOWN (CANVAS)
+    // =========================================================================
+    (function initSpores() {
+      const canvas = document.getElementById("spores-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let spores = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function createSpores() {
+        const count = Math.min(75, Math.floor((window.innerWidth * window.innerHeight) / 18000));
+        spores = Array.from({ length: Math.max(24, count) }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 0.8 + Math.random() * 2.2,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -0.15 - Math.random() * 0.45,
+          alpha: 0.15 + Math.random() * 0.55,
+          red: Math.random() > 0.35
+        }));
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of spores) {
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.y < -10) s.y = canvas.height + 10;
+          if (s.x < -10) s.x = canvas.width + 10;
+          if (s.x > canvas.width + 10) s.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = s.red
+            ? `rgba(229, 9, 20, ${s.alpha})`
+            : `rgba(148, 163, 184, ${s.alpha * 0.65})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      resize();
+      createSpores();
+      window.addEventListener("resize", () => {
+        resize();
+        createSpores();
+      });
+      requestAnimationFrame(tick);
+    })();
+
+    // =========================================================================
+    // 2. VITRINA DE 24 FIGURAS COLECCIONABLES
+    // =========================================================================
+    const FIGURAS = [
+      // Stranger Things (14)
+      { id: "st-eleven", nombre: "Eleven (011)", saga: "Stranger Things", emoji: "🧇", color: "from-red-700 to-rose-950", frase: "«Amigos no mienten.»" },
+      { id: "st-hopper", nombre: "Jim Hopper", saga: "Stranger Things", emoji: "👮", color: "from-amber-700 to-stone-900", frase: "«Mañana es otro día.»" },
+      { id: "st-steve", nombre: "Steve Harrington", saga: "Stranger Things", emoji: "🏏", color: "from-red-600 to-slate-900", frase: "«El mejor niñero de Hawkins.»" },
+      { id: "st-dustin", nombre: "Dustin Henderson", saga: "Stranger Things", emoji: "🧢", color: "from-sky-700 to-indigo-950", frase: "«¡Curiosidad científica!»" },
+      { id: "st-mike", nombre: "Mike Wheeler", saga: "Stranger Things", emoji: "🚲", color: "from-orange-700 to-red-950", frase: "«El paladín de la party.»" },
+      { id: "st-lucas", nombre: "Lucas Sinclair", saga: "Stranger Things", emoji: "🏹", color: "from-emerald-700 to-slate-950", frase: "«Siempre atento al radar.»" },
+      { id: "st-will", nombre: "Will Byers", saga: "Stranger Things", emoji: "🎨", color: "from-blue-700 to-slate-950", frase: "«Siente el eco del Upside Down.»" },
+      { id: "st-max", nombre: "Max Mayfield", saga: "Stranger Things", emoji: "🛹", color: "from-purple-700 to-fuchsia-950", frase: "«Running Up That Hill.»" },
+      { id: "st-joyce", nombre: "Joyce Byers", saga: "Stranger Things", emoji: "💡", color: "from-yellow-600 to-red-950", frase: "«Las luces siempre dicen la verdad.»" },
+      { id: "st-robin", nombre: "Robin Buckley", saga: "Stranger Things", emoji: "🍨", color: "from-teal-600 to-cyan-950", frase: "«Descifrando códigos en Scoops Ahoy.»" },
+      { id: "st-eddie", nombre: "Eddie Munson", saga: "Stranger Things", emoji: "🎸", color: "from-red-800 to-zinc-950", frase: "«¡Este es tu año, Hawkins!»" },
+      { id: "st-erica", nombre: "Erica Sinclair", saga: "Stranger Things", emoji: "👑", color: "from-pink-600 to-purple-950", frase: "«No puedes deletrear América sin Erica.»" },
+      { id: "st-demogorgon", nombre: "Demogorgon", saga: "Stranger Things", emoji: "🌺", color: "from-rose-900 to-black", frase: "«Criatura del otro lado.»" },
+      { id: "st-vecna", nombre: "Vecna (001)", saga: "Stranger Things", emoji: "🕰️", color: "from-red-950 to-stone-950", frase: "«El reloj marca el momento.»" },
+
+      // Marvel (6)
+      { id: "mv-ironman", nombre: "Iron Man", saga: "Marvel", emoji: "🤖", color: "from-red-600 to-amber-600", frase: "«Genio, filántropo... y cálculo.»" },
+      { id: "mv-capmarvel", nombre: "Capitana Marvel", saga: "Marvel", emoji: "⭐", color: "from-blue-600 to-red-600", frase: "«Más alto, más lejos, más rápido.»" },
+      { id: "mv-spiderman", nombre: "Spider-Man", saga: "Marvel", emoji: "🕷️", color: "from-red-600 to-blue-900", frase: "«Un gran poder conlleva lógica.»" },
+      { id: "mv-strange", nombre: "Doctor Strange", saga: "Marvel", emoji: " portals" === " portals" ? "🌀" : "🌀", color: "from-indigo-700 to-amber-700", frase: "«Te quiero en tres mil dimensiones.»" },
+      { id: "mv-shuri", nombre: "Shuri", saga: "Marvel", emoji: "🔬", color: "from-violet-700 to-cyan-900", frase: "«Wakanda forever en ingeniería.»" },
+      { id: "mv-scarlet", nombre: "Scarlet Witch", saga: "Marvel", emoji: "🔮", color: "from-crimson-700 to-red-950", frase: "«Control total de la realidad.»" },
+
+      // Los Juegos del Hambre (4)
+      { id: "hg-katniss", nombre: "Katniss Everdeen", saga: "Los Juegos del Hambre", emoji: "🐦", color: "from-amber-700 to-emerald-950", frase: "«El Sinsajo del Distrito 12.»" },
+      { id: "hg-peeta", nombre: "Peeta Mellark", saga: "Los Juegos del Hambre", emoji: "🥖", color: "from-orange-600 to-amber-950", frase: "«Estrategia y corazón.»" },
+      { id: "hg-finnick", nombre: "Finnick Odair", saga: "Los Juegos del Hambre", emoji: "🔱", color: "from-cyan-700 to-teal-950", frase: "«Maestro del Distrito 4.»" },
+      { id: "hg-johanna", nombre: "Johanna Mason", saga: "Los Juegos del Hambre", emoji: "🪓", color: "from-stone-600 to-slate-900", frase: "«Sin miedo en la arena.»" }
+    ];
+
+    // =========================================================================
+    // 3. GUÍAS DE MATERIA (MODAL ?)
+    // =========================================================================
+    const GUIAS_MATERIA = {
+      "Números racionales y potencias": {
+        explicacion: "Los racionales incluyen fracciones y decimales. Una base negativa elevada a exponente par da resultado positivo; si es impar, queda negativa.",
+        formula: "(a/b)^n = a^n / b^n   |   a^(-n) = 1 / a^n",
+        ejemplo: "(-1/2)^3 = -1/8   y   (2/3)^(-1) = 3/2."
+      },
+      "Productos notables y factorización": {
+        explicacion: "Son atajos algebraicos para multiplicar o factorizar expresiones sin hacer todo paso a paso.",
+        formula: "(a ± b)^2 = a^2 ± 2ab + b^2   |   a^2 - b^2 = (a - b)(a + b)",
+        ejemplo: "(x + 5)^2 = x^2 + 10x + 25;   x^2 - 9 = (x - 3)(x + 3)."
+      },
+      "Ecuaciones y sistemas lineales": {
+        explicacion: "Despeja la incógnita aplicando la operación inversa a ambos lados. En sistemas 2x2 busca el punto (x, y) común.",
+        formula: "ax + b = c  ⇒  x = (c - b) / a",
+        ejemplo: "3x - 7 = 11  ⇒  3x = 18  ⇒  x = 6."
+      },
+      "Función lineal y afín": {
+        explicacion: "En y = mx + n, m es la pendiente (inclinación) y n es el corte con el eje Y. Si n = 0 es función lineal.",
+        formula: "m = (y2 - y1) / (x2 - x1)   |   f(x) = mx + n",
+        ejemplo: "En f(x) = -2x + 4: pendiente m = -2 y corte en (0, 4)."
+      },
+      "Geometría y vectores": {
+        explicacion: "Trasladar un punto (x, y) con un vector (vx, vy) consiste en sumar coordenada a coordenada.",
+        formula: "P' = (x + vx, y + vy)   |   c^2 = a^2 + b^2",
+        ejemplo: "(2, -3) + (-4, 5) = (-2, 2)."
+      },
+      "Probabilidad y estadística": {
+        explicacion: "La regla de Laplace divide los casos favorables por el total de casos equiprobables. El promedio suma todos los datos y divide por n.",
+        formula: "P(A) = favorables / totales   |   x̄ = Σx / n",
+        ejemplo: "En un dado, pares = {2, 4, 6} ⇒ P = 3/6 = 1/2."
+      },
+      "Raíces y logaritmos": {
+        explicacion: "El logaritmo es la operación inversa de la potencia: log_b(a) = c significa que b^c = a.",
+        formula: "log_b(a) = c  ⇔  b^c = a   |   √(a·b) = √a · √b",
+        ejemplo: "log_2(32) = 5 porque 2^5 = 32."
+      },
+      "Ecuación cuadrática": {
+        explicacion: "Tiene la forma ax^2 + bx + c = 0. Puedes resolverla factorizando o con la fórmula general.",
+        formula: "x = [-b ± √(b^2 - 4ac)] / (2a)",
+        ejemplo: "x^2 - 5x + 6 = 0 ⇒ (x - 2)(x - 3) = 0 ⇒ x = 2, 3."
+      },
+      "Función cuadrática": {
+        explicacion: "Su gráfica es una parábola. Si a > 0 abre hacia arriba; si a < 0 abre hacia abajo. El vértice tiene x_v = -b/(2a).",
+        formula: "f(x) = ax^2 + bx + c   |   x_v = -b / (2a)",
+        ejemplo: "En f(x) = x^2 - 4x + 1, el eje de simetría es x = 2."
+      },
+      "Trigonometría": {
+        explicacion: "En un triángulo rectángulo, las razones trigonométricas relacionan los lados respecto a un ángulo agudo.",
+        formula: "sen(α) = op / hip   |   cos(α) = ady / hip   |   tan(α) = op / ady",
+        ejemplo: "Triángulo 3-4-5: sen(α) = 3/5 si el opuesto mide 3."
+      },
+      "Probabilidad condicionada": {
+        explicacion: "Es la probabilidad de que ocurra A sabiendo que ya ocurrió B (se reduce el espacio muestral a B).",
+        formula: "P(A | B) = P(A ∩ B) / P(B)",
+        ejemplo: "Si hay 3 bolitas rojas y 1 azul, al sacar una roja quedan 2 rojas de 3."
+      }
+    };
+
+    // =========================================================================
+    // 4. BANCO DE PREGUNTAS (1.º MEDIO, 2.º MEDIO Y TRIVIA DE HAWKINS)
+    // =========================================================================
+    const BANCO_MATEMATICA = [
+      // 1.º Medio
+      { nivel: 1, tema: "Números racionales y potencias", enunciado: "Calcula (-1/2)³", opciones: ["1/8", "-1/8", "-3/2", "1/6"], correcta: 1, explicacion: "Base negativa con exponente impar resulta negativa: -1/8." },
+      { nivel: 1, tema: "Números racionales y potencias", enunciado: "¿A qué equivale (3/4)⁻¹?", opciones: ["-3/4", "4/3", "3/4", "-4/3"], correcta: 1, explicacion: "Un exponente -1 invierte la fracción: 4/3." },
+      { nivel: 1, tema: "Números racionales y potencias", enunciado: "Simplifica (2⁴ · 2³) / 2⁵", opciones: ["2²", "2¹²", "2¹", "2¹⁰"], correcta: 0, explicacion: "4 + 3 - 5 = 2, por lo tanto 2²." },
+      { nivel: 1, tema: "Productos notables y factorización", enunciado: "Desarrolla (x + 5)²", opciones: ["x² + 25", "x² + 5x + 25", "x² + 10x + 25", "2x + 10"], correcta: 2, explicacion: "Cuadrado de binomio: x² + 2(x)(5) + 25 = x² + 10x + 25." },
+      { nivel: 1, tema: "Productos notables y factorización", enunciado: "Factoriza x² - 16", opciones: ["(x - 4)²", "(x - 8)(x + 2)", "(x - 4)(x + 4)", "(x - 16)(x + 1)"], correcta: 2, explicacion: "Suma por diferencia: a² - b² = (a - b)(a + b)." },
+      { nivel: 1, tema: "Ecuaciones y sistemas lineales", enunciado: "Si 3x - 7 = 11, ¿cuánto vale x?", opciones: ["4/3", "6", "18", "-6"], correcta: 1, explicacion: "3x = 18 ⇒ x = 6." },
+      { nivel: 1, tema: "Ecuaciones y sistemas lineales", enunciado: "En x + y = 10 y x - y = 2, ¿cuánto vale x?", opciones: ["4", "5", "6", "8"], correcta: 2, explicacion: "Sumando ambas ecuaciones: 2x = 12 ⇒ x = 6." },
+      { nivel: 1, tema: "Función lineal y afín", enunciado: "En f(x) = -2x + 4, ¿cuál es la pendiente y el corte con Y?", opciones: ["m = 4, y = -2", "m = -2, y = 4", "m = 2, y = 4", "m = -2, y = -4"], correcta: 1, explicacion: "En y = mx + n, m = -2 y n = 4." },
+      { nivel: 1, tema: "Función lineal y afín", enunciado: "¿Cuál de estas funciones es lineal (pasa por el origen)?", opciones: ["f(x) = 3x + 1", "f(x) = -5x", "f(x) = x²", "f(x) = 2 - x"], correcta: 1, explicacion: "La función lineal tiene forma f(x) = mx sin término libre." },
+      { nivel: 1, tema: "Geometría y vectores", enunciado: "Traslada (2, -3) con el vector v = (-4, 5)", opciones: ["(-2, 2)", "(6, -8)", "(-2, -8)", "(2, 2)"], correcta: 0, explicacion: "(2 + (-4), -3 + 5) = (-2, 2)." },
+      { nivel: 1, tema: "Geometría y vectores", enunciado: "Si un triángulo se refleja respecto al eje Y, ¿qué ocurre con (3, 7)?", opciones: ["(3, -7)", "(-3, -7)", "(-3, 7)", "(7, 3)"], correcta: 2, explicacion: "Reflejar sobre eje Y cambia el signo de x: (-3, 7)." },
+      { nivel: 1, tema: "Probabilidad y estadística", enunciado: "Al lanzar un dado justo, ¿probabilidad de sacar número par?", opciones: ["1/6", "1/3", "1/2", "2/3"], correcta: 2, explicacion: "3 casos favorables de 6 ⇒ 3/6 = 1/2." },
+      { nivel: 1, tema: "Probabilidad y estadística", enunciado: "¿Cuál es el promedio de 4, 6, 8 y 10?", opciones: ["6", "7", "8", "28"], correcta: 1, explicacion: "(4 + 6 + 8 + 10) / 4 = 28 / 4 = 7." },
+
+      // 2.º Medio
+      { nivel: 2, tema: "Raíces y logaritmos", enunciado: "¿Cuál es el valor de log₂(32)?", opciones: ["4", "5", "6", "16"], correcta: 1, explicacion: "2⁵ = 32, por lo tanto log₂(32) = 5." },
+      { nivel: 2, tema: "Raíces y logaritmos", enunciado: "Simplifica √12 + √27", opciones: ["√39", "5√3", "6√3", "9√3"], correcta: 1, explicacion: "2√3 + 3√3 = 5√3." },
+      { nivel: 2, tema: "Ecuación cuadrática", enunciado: "Las soluciones de x² - 5x + 6 = 0 son:", opciones: ["-2 y -3", "1 y 6", "2 y 3", "-1 y -6"], correcta: 2, explicacion: "(x - 2)(x - 3) = 0 ⇒ x = 2 o x = 3." },
+      { nivel: 2, tema: "Ecuación cuadrática", enunciado: "¿Cuál es el discriminante Δ = b² - 4ac de x² + 4x + 4 = 0?", opciones: ["0", "8", "16", "32"], correcta: 0, explicacion: "4² - 4(1)(4) = 16 - 16 = 0 (una raíz doble)." },
+      { nivel: 2, tema: "Función cuadrática", enunciado: "En f(x) = -x² + 6x - 2, la parábola abre hacia:", opciones: ["Arriba", "Abajo", "La derecha", "Es una recta"], correcta: 1, explicacion: "Como a = -1 < 0, abre hacia abajo." },
+      { nivel: 2, tema: "Geometría y vectores", enunciado: "Catetos 6 y 8 en un triángulo rectángulo. ¿Hipotenusa?", opciones: ["10", "12", "14", "100"], correcta: 0, explicacion: "√(36 + 64) = √100 = 10." },
+      { nivel: 2, tema: "Trigonometría", enunciado: "En un triángulo rectángulo, sen(α) equivale a:", opciones: ["Ady / Hip", "Op / Ady", "Op / Hip", "Hip / Op"], correcta: 2, explicacion: "Seno = cateto opuesto dividido por hipotenusa." },
+      { nivel: 2, tema: "Probabilidad condicionada", enunciado: "En una bolsa hay 3 rojas y 2 azules. Sacas 1 roja sin devolver. ¿Probabilidad de sacar otra roja?", opciones: ["3/5", "2/4", "2/5", "1/2"], correcta: 1, explicacion: "Quedan 2 rojas de 4 bolitas totales = 2/4 = 1/2." }
+    ];
+
+    const TRIVIAS_HAWKINS = [
+      { tema: "Trivia de Hawkins", enunciado: "¿Cuál es el alimento favorito de Eleven?", opciones: ["Pizza con piña", "Waffles Eggo", "Nachos", "Helado de menta"], correcta: 1, explicacion: "¡Los waffles Eggo son un clásico de Eleven!" },
+      { tema: "Trivia de Hawkins", enunciado: "¿Qué número está tatuado en la muñeca de Eleven?", opciones: ["008", "011", "001", "012"], correcta: 1, explicacion: "Su tatuaje es 011 (Eleven)." },
+      { tema: "Trivia de Hawkins", enunciado: "¿Cómo se llama el juego de rol que juega la pandilla al inicio?", opciones: ["Catan", "Dungeons & Dragons", "Risk", "Magic"], correcta: 1, explicacion: "Juegan Dungeons & Dragons en el sótano de Mike." },
+      { tema: "Trivia de Hawkins", enunciado: "¿Qué canción salva a Max de Vecna?", opciones: ["Africa", "Running Up That Hill", "Material Girl", "Heroes"], correcta: 1, explicacion: "«Running Up That Hill» de Kate Bush." },
+      { tema: "Trivia de Hawkins", enunciado: "¿En qué trabaja Steve Harrington en la temporada 3?", opciones: ["Bombero", "Heladero en Scoops Ahoy", "Bibliotecario", "DJ"], correcta: 1, explicacion: "Trabaja en Scoops Ahoy junto a Robin." }
+    ];
+
+    // =========================================================================
+    // 5. ESTADO Y PERSISTENCIA (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = "beatriz_mate_upside_down_v1";
+
+    function randomTriviaInterval() {
+      return 5 + Math.floor(Math.random() * 6); // 5 a 10
+    }
+
+    function defaultState() {
+      return {
+        nivelActual: 1,
+        aciertos: 0,
+        total: 0,
+        totalMath: 0,
+        racha: 0,
+        erroresPorTema: {},
+        figurasDesbloqueadas: [],
+        ultimoTema: null,
+        preguntasDesdeTrivia: 0,
+        nextTriviaIn: randomTriviaInterval()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignora errores de cuota en navegadores restringidos
+      }
+    }
+
+    let state = loadState();
+    let filtroSaga = "Todas";
+    let preguntaActual = null;
+    let esTriviaActual = false;
+    let respondidaActual = false;
+
+    // =========================================================================
+    // 6. MOTOR ADAPTATIVO Y RENDERIZADO
+    // =========================================================================
+    function showBanner(type, title, message) {
+      const banner = document.getElementById("status-banner");
+      const styles = {
+        success: "border-emerald-500/50 bg-emerald-950/70 text-emerald-100",
+        warn: "border-amber-500/50 bg-amber-950/70 text-amber-100",
+        info: "border-cyan-500/50 bg-cyan-950/70 text-cyan-100"
+      };
+      banner.className = `mb-5 animate-pop rounded-2xl border p-4 text-sm shadow-xl ${styles[type] || styles.info}`;
+      document.getElementById("status-icon").textContent = type === "success" ? "⚡" : type === "warn" ? "🛡️" : "📡";
+      document.getElementById("status-title").textContent = title;
+      document.getElementById("status-message").textContent = message;
+      banner.classList.remove("hidden");
+    }
+
+    function renderStats() {
+      const precision = state.total > 0 ? Math.round((state.aciertos / state.total) * 100) : 0;
+      const mod10 = state.aciertos % 10;
+      const pct = (mod10 / 10) * 100;
+      const faltanTrivia = Math.max(1, state.nextTriviaIn - state.preguntasDesdeTrivia);
+
+      document.getElementById("stat-nivel").textContent = `${state.nivelActual}.º Medio`;
+      document.getElementById("stat-aciertos").textContent = `${state.aciertos} / ${state.total}`;
+      document.getElementById("stat-racha").textContent = `${state.racha} 🔥`;
+      document.getElementById("stat-precision").textContent = `${precision}%`;
+      document.getElementById("badge-coleccion").textContent = `${state.figurasDesbloqueadas.length}/${FIGURAS.length}`;
+      document.getElementById("progress-label").textContent = `${mod10} / 10`;
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+      document.getElementById("trivia-countdown").textContent = `TRIVIA EN: ${faltanTrivia}`;
+      document.getElementById("tracker-nivel-label").textContent = `${state.nivelActual}.º Medio`;
+
+      renderTemasTracker();
+    }
+
+    function renderTemasTracker() {
+      const container = document.getElementById("temas-tracker");
+      const temas = [...new Set(BANCO_MATEMATICA.filter(p => p.nivel === state.nivelActual).map(p => p.tema))];
+      container.innerHTML = temas.map(tema => {
+        const err = state.erroresPorTema[tema] || 0;
+        const cls = err >= 2
+          ? "border-red-500/60 bg-red-950/60 text-red-200"
+          : err === 1
+            ? "border-amber-500/50 bg-amber-950/50 text-amber-200"
+            : "border-slate-700 bg-slate-900/80 text-slate-300";
+        return `<span class="rounded-full border px-3 py-1 text-xs font-semibold ${cls}">${tema}${err ? ` (${err} fallos)` : ""}</span>`;
+      }).join("");
+    }
+
+    function seleccionarPregunta() {
+      if (state.preguntasDesdeTrivia >= state.nextTriviaIn) {
+        esTriviaActual = true;
+        const t = TRIVIAS_HAWKINS[Math.floor(Math.random() * TRIVIAS_HAWKINS.length)];
+        return { ...t, nivel: state.nivelActual, refuerzo: false };
+      }
+
+      esTriviaActual = false;
+      const criticos = Object.entries(state.erroresPorTema)
+        .filter(([, count]) => count >= 2)
+        .map(([tema]) => tema);
+
+      if (criticos.length > 0) {
+        const temaObjetivo = criticos[Math.floor(Math.random() * criticos.length)];
+        const poolCritico = BANCO_MATEMATICA.filter(p => p.tema === temaObjetivo && p.nivel <= state.nivelActual);
+        if (poolCritico.length > 0) {
+          const elegida = poolCritico[Math.floor(Math.random() * poolCritico.length)];
+          return { ...elegida, refuerzo: true };
+        }
+      }
+
+      let pool = BANCO_MATEMATICA.filter(p => p.nivel === state.nivelActual && p.tema !== state.ultimoTema);
+      if (pool.length === 0) pool = BANCO_MATEMATICA.filter(p => p.nivel === state.nivelActual);
+      const elegida = pool[Math.floor(Math.random() * pool.length)];
+      return { ...elegida, refuerzo: false };
+    }
+
+    function renderPregunta() {
+      preguntaActual = seleccionarPregunta();
+      respondidaActual = false;
+      state.ultimoTema = preguntaActual.tema;
+
+      const card = document.getElementById("question-card");
+      card.classList.toggle("st-card-trivia", esTriviaActual);
+      document.getElementById("trivia-header").classList.toggle("hidden", !esTriviaActual);
+      document.getElementById("trivia-header").classList.toggle("flex", esTriviaActual);
+      document.getElementById("btn-ayuda").classList.toggle("hidden", esTriviaActual);
+
+      document.getElementById("q-nivel-badge").textContent = `${preguntaActual.nivel}.º Medio`;
+      document.getElementById("q-tema-badge").textContent = preguntaActual.tema;
+      document.getElementById("q-refuerzo-badge").classList.toggle("hidden", !preguntaActual.refuerzo);
+      document.getElementById("q-enunciado").textContent = preguntaActual.enunciado;
+
+      const feedback = document.getElementById("q-feedback");
+      feedback.classList.add("hidden");
+
+      const letras = ["A", "B", "C", "D"];
+      const opcionesEl = document.getElementById("q-opciones");
+      opcionesEl.innerHTML = preguntaActual.opciones.map((texto, idx) => `
+        <button type="button" data-idx="${idx}"
+          class="opcion-btn flex items-center gap-3 rounded-2xl border border-slate-700/90 bg-slate-900/90 p-4 text-left text-sm font-semibold text-slate-100 transition hover:border-cyan-400 hover:bg-slate-800 sm:text-base">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-800 font-extrabold text-cyan-300">${letras[idx]}</span>
+          <span>${texto}</span>
+        </button>
+      `).join("");
+
+      opcionesEl.querySelectorAll(".opcion-btn").forEach(btn => {
+        btn.addEventListener("click", () => responderPregunta(Number(btn.dataset.idx)));
+      });
+    }
+
+    function responderPregunta(idxElegido) {
+      if (respondidaActual) return;
+      respondidaActual = true;
+
+      const esCorrecta = idxElegido === preguntaActual.correcta;
+      state.total += 1;
+      if (!esTriviaActual) {
+        state.totalMath += 1;
+        state.preguntasDesdeTrivia += 1;
+      } else {
+        state.preguntasDesdeTrivia = 0;
+        state.nextTriviaIn = randomTriviaInterval();
+      }
+
+      const botones = document.querySelectorAll(".opcion-btn");
+      botones.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === preguntaActual.correcta) {
+          btn.classList.add("border-emerald-400", "bg-emerald-950/70", "text-emerald-100");
+        } else if (i === idxElegido && !esCorrecta) {
+          btn.classList.add("border-red-500", "bg-red-950/70", "text-red-100");
+        }
+      });
+
+      const feedback = document.getElementById("q-feedback");
+      const title = document.getElementById("q-feedback-title");
+      const body = document.getElementById("q-feedback-body");
+
+      if (esCorrecta) {
+        state.aciertos += 1;
+        state.racha += 1;
+        if (!esTriviaActual) {
+          state.erroresPorTema[preguntaActual.tema] = 0;
+        }
+        feedback.className = "mt-6 rounded-2xl border border-emerald-500/50 bg-emerald-950/50 p-4 text-sm leading-relaxed";
+        title.className = "text-base font-extrabold text-emerald-300";
+        title.textContent = esTriviaActual ? "¡Bonus de Hawkins acertado, Beatriz!" : "¡Excelente trabajo, Beatriz!";
+        body.textContent = preguntaActual.explicacion;
+
+        // Ascenso automático a 2.º Medio
+        if (state.nivelActual === 1 && state.totalMath >= 5 && (state.aciertos / state.total) >= 0.8) {
+          state.nivelActual = 2;
+          showBanner("success", "¡Ascenso a 2.º Medio!", "Tu precisión supera el 80%. Ahora se suman contenidos de 2.º Medio.");
+        }
+
+        // Recompensa cada 10 aciertos
+        if (state.aciertos % 10 === 0) {
+          const pendientes = FIGURAS.filter(f => !state.figurasDesbloqueadas.includes(f.id));
+          const candidata = pendientes.length > 0
+            ? pendientes[Math.floor(Math.random() * pendientes.length)]
+            : FIGURAS[(state.aciertos / 10 - 1) % FIGURAS.length];
+          if (!state.figurasDesbloqueadas.includes(candidata.id)) {
+            state.figurasDesbloqueadas.push(candidata.id);
+          }
+          saveState();
+          renderStats();
+          feedback.classList.remove("hidden");
+          abrirModalPersonaje(candidata);
+          return;
+        }
+      } else {
+        state.racha = 0;
+        if (!esTriviaActual) {
+          const prev = state.erroresPorTema[preguntaActual.tema] || 0;
+          state.erroresPorTema[preguntaActual.tema] = prev + 1;
+          if (prev + 1 >= 2 && state.nivelActual > 1) {
+            state.nivelActual = 1;
+            showBanner("warn", "Retroceso adaptativo", `Detectamos fallos repetidos en "${preguntaActual.tema}". Volvemos a reforzar 1.º Medio.`);
+          }
+        }
+        feedback.className = "mt-6 rounded-2xl border border-red-500/50 bg-red-950/50 p-4 text-sm leading-relaxed";
+        title.className = "text-base font-extrabold text-red-300";
+        title.textContent = "Casi, Beatriz — revisemos este paso";
+        body.textContent = `Respuesta correcta: ${preguntaActual.opciones[preguntaActual.correcta]}. ${preguntaActual.explicacion}`;
+      }
+
+      feedback.classList.remove("hidden");
+      saveState();
+      renderStats();
+    }
+
+    // =========================================================================
+    // 7. VITRINA DE COLECCIÓN
+    // =========================================================================
+    function renderColeccion() {
+      const grid = document.getElementById("coleccion-grid");
+      const lista = filtroSaga === "Todas"
+        ? FIGURAS
+        : FIGURAS.filter(f => f.saga === filtroSaga);
+
+      grid.innerHTML = lista.map(f => {
+        const unlocked = state.figurasDesbloqueadas.includes(f.id);
+        return `
+          <article class="st-card flex flex-col justify-between rounded-2xl p-4 transition ${unlocked ? "border-amber-400/50" : "opacity-75"}">
+            <div class="flex items-center gap-3.5">
+              <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${f.color} text-3xl ${unlocked ? "" : "character-locked"}">
+                ${f.emoji}
+              </div>
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">${f.saga}</p>
+                <h3 class="text-base font-extrabold text-white">${f.nombre}</h3>
+                <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${unlocked ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">
+                  ${unlocked ? "Desbloqueada" : "Bloqueada"}
+                </span>
+              </div>
+            </div>
+            <p class="mt-3 text-xs italic text-slate-300">${unlocked ? f.frase : "Se desbloquea cada 10 aciertos."}</p>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 8. MODALES, RESPALDO JSON (EXPORTAR / IMPORTAR) Y EVENTOS
+    // =========================================================================
+    function showToast(type, message) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = type === "success"
+        ? "border-emerald-400/70 bg-emerald-950/95 text-emerald-100 shadow-emerald-500/25"
+        : "border-red-500/80 bg-red-950/95 text-red-100 shadow-red-500/30";
+      const icon = type === "success" ? "✔" : "⚠";
+
+      toast.className = `pointer-events-auto animate-pop flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs font-bold shadow-xl backdrop-blur-md sm:text-sm ${colors}`;
+      toast.innerHTML = `<span class="text-base leading-none">${icon}</span><span class="leading-snug">${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.transition = "opacity 0.3s ease, transform 0.3s ease";
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        setTimeout(() => toast.remove(), 320);
+      }, 4200);
+    }
+
+    function exportarProgresoJSON() {
+      try {
+        const hoy = new Date().toISOString().slice(0, 10);
+        const payload = {
+          version: "1.0",
+          alumna: "Beatriz",
+          fechaRespaldo: new Date().toISOString(),
+          estado: {
+            nivelActual: state.nivelActual,
+            aciertos: state.aciertos,
+            total: state.total,
+            totalMath: state.totalMath,
+            racha: state.racha,
+            erroresPorTema: state.erroresPorTema,
+            figurasDesbloqueadas: state.figurasDesbloqueadas,
+            ultimoTema: state.ultimoTema,
+            preguntasDesdeTrivia: state.preguntasDesdeTrivia,
+            nextTriviaIn: state.nextTriviaIn
+          }
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `progreso-beatriz-mate-${hoy}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        showToast("success", "Progreso de Beatriz respaldado correctamente.");
+      } catch {
+        showToast("error", "No se pudo exportar el archivo JSON.");
+      }
+    }
+
+    function validarEstadoImportado(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const data = raw.estado && typeof raw.estado === "object" ? raw.estado : raw;
+
+      const nivel = Number(data.nivelActual);
+      const aciertos = Number(data.aciertos);
+      const total = Number(data.total);
+      const racha = Number(data.racha);
+
+      if (!Number.isFinite(nivel) || (nivel !== 1 && nivel !== 2)) return null;
+      if (!Number.isFinite(aciertos) || aciertos < 0) return null;
+      if (!Number.isFinite(total) || total < aciertos) return null;
+      if (!Number.isFinite(racha) || racha < 0) return null;
+      if (!Array.isArray(data.figurasDesbloqueadas)) return null;
+      if (!data.erroresPorTema || typeof data.erroresPorTema !== "object" || Array.isArray(data.erroresPorTema)) return null;
+
+      const idsValidos = new Set(FIGURAS.map(f => f.id));
+      const figurasLimpias = [...new Set(data.figurasDesbloqueadas.filter(id => typeof id === "string" && idsValidos.has(id)))];
+
+      const totalMath = Number.isFinite(Number(data.totalMath)) && Number(data.totalMath) >= 0 ? Number(data.totalMath) : total;
+      const preguntasDesdeTrivia = Number.isFinite(Number(data.preguntasDesdeTrivia)) && Number(data.preguntasDesdeTrivia) >= 0 ? Number(data.preguntasDesdeTrivia) : 0;
+      const nextTriviaIn = Number.isFinite(Number(data.nextTriviaIn)) && Number(data.nextTriviaIn) >= 1 ? Number(data.nextTriviaIn) : randomTriviaInterval();
+
+      return {
+        ...defaultState(),
+        nivelActual: nivel,
+        aciertos,
+        total,
+        totalMath,
+        racha,
+        erroresPorTema: data.erroresPorTema,
+        figurasDesbloqueadas: figurasLimpias,
+        ultimoTema: typeof data.ultimoTema === "string" ? data.ultimoTema : null,
+        preguntasDesdeTrivia,
+        nextTriviaIn
+      };
+    }
+
+    function importarProgresoJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const estadoValido = validarEstadoImportado(parsed);
+          if (!estadoValido) {
+            showToast("error", "El archivo JSON no tiene una estructura válida de progreso.");
+            return;
+          }
+          state = estadoValido;
+          saveState();
+          document.getElementById("status-banner").classList.add("hidden");
+          renderStats();
+          renderColeccion();
+          renderPregunta();
+          showToast("success", "Progreso de Beatriz restaurado correctamente.");
+        } catch {
+          showToast("error", "El archivo JSON está dañado o no se puede leer.");
+        }
+      };
+      reader.onerror = () => {
+        showToast("error", "Ocurrió un error al leer el archivo seleccionado.");
+      };
+      reader.readAsText(file);
+    }
+
+    function triggerImportar() {
+      const input = document.getElementById("input-import-json");
+      input.value = "";
+      input.click();
+    }
+
+    function abrirModalAyuda() {
+      const guia = GUIAS_MATERIA[preguntaActual.tema] || {
+        explicacion: preguntaActual.explicacion,
+        formula: "Revisa paso a paso el enunciado.",
+        ejemplo: preguntaActual.explicacion
+      };
+      document.getElementById("ayuda-tema").textContent = preguntaActual.tema;
+      document.getElementById("ayuda-explicacion").textContent = guia.explicacion;
+      document.getElementById("ayuda-formula").textContent = guia.formula;
+      document.getElementById("ayuda-ejemplo").textContent = guia.ejemplo;
+      const modal = document.getElementById("modal-ayuda");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function cerrarModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function abrirModalPersonaje(f) {
+      const av = document.getElementById("unlock-avatar");
+      av.className = `mx-auto my-5 flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-amber-400/70 bg-gradient-to-br ${f.color} text-5xl shadow-xl`;
+      av.textContent = f.emoji;
+      document.getElementById("unlock-name").textContent = f.nombre;
+      document.getElementById("unlock-franchise").textContent = f.saga;
+      document.getElementById("unlock-quote").textContent = f.frase;
+      const modal = document.getElementById("modal-personaje");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function switchTab(tab) {
+      const isPractica = tab === "practica";
+      document.getElementById("view-practica").classList.toggle("hidden", !isPractica);
+      document.getElementById("view-coleccion").classList.toggle("hidden", isPractica);
+      if (!isPractica) renderColeccion();
+    }
+
+    document.getElementById("tab-practica").addEventListener("click", () => switchTab("practica"));
+    document.getElementById("tab-coleccion").addEventListener("click", () => switchTab("coleccion"));
+    document.getElementById("btn-export-top").addEventListener("click", exportarProgresoJSON);
+    document.getElementById("btn-import-top").addEventListener("click", triggerImportar);
+    document.getElementById("btn-export-col").addEventListener("click", exportarProgresoJSON);
+    document.getElementById("btn-import-col").addEventListener("click", triggerImportar);
+    document.getElementById("input-import-json").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      importarProgresoJSON(file);
+    });
+    document.getElementById("btn-siguiente").addEventListener("click", renderPregunta);
+    document.getElementById("btn-ayuda").addEventListener("click", abrirModalAyuda);
+    document.getElementById("btn-close-ayuda").addEventListener("click", () => cerrarModal("modal-ayuda"));
+    document.getElementById("btn-entendido-ayuda").addEventListener("click", () => cerrarModal("modal-ayuda"));
+    document.getElementById("btn-close-banner").addEventListener("click", () => document.getElementById("status-banner").classList.add("hidden"));
+    document.getElementById("btn-seguir-jugando").addEventListener("click", () => cerrarModal("modal-personaje"));
+    document.getElementById("btn-ver-coleccion-modal").addEventListener("click", () => {
+      cerrarModal("modal-personaje");
+      switchTab("coleccion");
+    });
+
+    document.querySelectorAll(".saga-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        filtroSaga = btn.dataset.saga;
+        document.querySelectorAll(".saga-btn").forEach(b => {
+          const active = b.dataset.saga === filtroSaga;
+          b.className = active
+            ? "saga-btn rounded-xl bg-red-600 px-3 py-1.5 text-xs font-bold text-white transition"
+            : "saga-btn rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-800";
+        });
+        renderColeccion();
+      });
+    });
+
+    document.getElementById("btn-reset-confirm").addEventListener("click", () => {
+      const m = document.getElementById("modal-reset");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    });
+    document.getElementById("btn-cancel-reset").addEventListener("click", () => cerrarModal("modal-reset"));
+    document.getElementById("btn-do-reset").addEventListener("click", () => {
+      state = defaultState();
+      saveState();
+      cerrarModal("modal-reset");
+      document.getElementById("status-banner").classList.add("hidden");
+      renderStats();
+      renderColeccion();
+      renderPregunta();
+      switchTab("practica");
+    });
+
+    // Iniciar
+    renderStats();
+    renderPregunta();
+  </script>
+</body>
+</html>
+```
